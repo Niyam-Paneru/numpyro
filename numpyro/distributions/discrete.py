@@ -518,6 +518,7 @@ class BinomialProbs(Distribution):
         :return: Log probability scores evaluated under the Binomial PMF.
         """
         value = jnp.array(value, jnp.result_type(float))
+        # The float increment avoids overflow at the integer count limit.
         log_factorial_n = gammaln(self.total_count + 1.0)
         log_factorial_k = gammaln(value + 1)
         log_factorial_nmk = gammaln(self.total_count - value + 1)
@@ -569,7 +570,7 @@ class BinomialProbs(Distribution):
 
     def enumerate_support(self, expand: bool = True) -> Array:
         if not_jax_tracer(self.total_count):
-            total_count = np.amax(self.total_count)
+            total_count = int(np.amax(self.total_count))
             # NB: the error can't be raised if inhomogeneous issue happens when tracing
             if np.amin(self.total_count) != total_count:
                 raise NotImplementedError(
@@ -673,9 +674,10 @@ class BinomialLogits(Distribution):
         :return: Log probability scores evaluated under the Binomial PMF.
         """
         total_count = jnp.array(self.total_count, dtype=jnp.result_type(float))
+        value = jnp.array(value, dtype=jnp.result_type(float))
         log_binom = (
             gammaln(total_count + 1)
-            - gammaln(value + 1.0)
+            - gammaln(value + 1)
             - gammaln(total_count - value + 1)
         )
         log_p = jnp.where(value == 0, 0.0, -softplus(-self.logits))
@@ -1439,6 +1441,7 @@ class MultinomialProbs(Distribution):
         :return: Log probability scores evaluated under the Multinomial PMF.
         """
         value = jnp.array(value, jnp.result_type(float))
+        # The float increment avoids overflow at the integer count limit.
         return gammaln(self.total_count + 1.0) + jnp.sum(
             xlogy(value, self.probs) - gammaln(value + 1), axis=-1
         )
@@ -1603,9 +1606,11 @@ class MultinomialLogits(Distribution):
         """
         if self._validate_args:
             self._validate_sample(value)
+        value = jnp.array(value, jnp.result_type(float))
         log_pmf = self.logits - logsumexp(self.logits, axis=-1, keepdims=True)
         log_pmf = jnp.where(value == 0, 0.0, log_pmf)
-        return jnp.sum(value * log_pmf - gammaln(value + 1.0), axis=-1) + gammaln(
+        # The float increment avoids overflow at the integer count limit.
+        return jnp.sum(value * log_pmf - gammaln(value + 1), axis=-1) + gammaln(
             self.total_count + 1.0
         )
 

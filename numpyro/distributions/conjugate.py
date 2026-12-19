@@ -139,6 +139,7 @@ class BetaBinomial(Distribution):
         :param value: Number of successes :math:`k \in \{0, 1, \dots, n\}` to score.
         :return: Log probability scores evaluated under the Beta-Binomial PMF.
         """
+        value = jnp.array(value, jnp.result_type(float))
         return (
             -_log_beta_1(self.total_count - value + 1, value)
             + betaln(
@@ -269,6 +270,7 @@ class BetaNegativeBinomial(Distribution):
         To ensure differentiability, the binomial coefficient is computed using
         gamma functions.
         """
+        value = jnp.array(value, jnp.result_type(float))
         return (
             gammaln(self.n + value)
             - gammaln(self.n)
@@ -440,6 +442,7 @@ class DirichletMultinomial(Distribution):
         :return: Log probability scores evaluated under the
             Dirichlet-Multinomial PMF.
         """
+        value = jnp.array(value, jnp.result_type(float))
         alpha = self.concentration
         return _log_beta_1(jnp.sum(alpha, -1), jnp.sum(value, -1)) - jnp.sum(
             _log_beta_1(alpha, value), -1
@@ -746,6 +749,7 @@ class NegativeBinomialLogits(GammaPoisson):
             - k \ln(1+\exp(-\mathrm{logits}(p)))
             - \ln\Gamma(1 + k) - \ln\Gamma(\alpha) + \ln\Gamma(k + \alpha)
         """
+        value = jnp.array(value, jnp.result_type(float))
         # A zero count contributes nothing even where softplus(-logits) is infinite.
         log_1mp = jnp.where(value == 0, 0.0, nn.softplus(-self.logits))
         return -(
